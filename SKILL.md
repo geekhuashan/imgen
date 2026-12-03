@@ -38,9 +38,7 @@ imgen "<想怎么改>" -i <输入.png> -o <输出.png>
 | `-b, --background` | `transparent`（透明，做贴纸/图标）/ `opaque` / `auto` |
 | `-n, --count` | 生成数量（>1 输出 `out-1.png` `out-2.png`…） |
 | `--image-model` | 仅 `openai-api` 生效：`gpt-image-2.5-sunburst`（精细编辑/最终图）或 `gpt-image-2.5-flare`（快速日常出图）；默认 auto |
-| `--backend` | `chatgpt` 用 Codex 订阅额度（默认）；`chatgpt-web` 用已登录 Chrome 的 ChatGPT「图像」；`openai-api` 需 `OPENAI_API_KEY` |
-
-用户指定 ChatGPT 网页或订阅版 Images 时用 `imgen "<prompt>" --backend chatgpt-web -o out.png`。需要已登录 ChatGPT 的 Chrome 和已启用的本机 DevTools 连接。首次允许后复用连接，可用 `imgen web-session status` 查看、`imgen web-session stop` 断开。网页选择生图版本和质量，`-s` 和 `-b` 写入提示词。网页模式失败时直接报告错误。
+| `--backend` | `chatgpt` 复用订阅额度（默认）；`openai-api` 通过官方 API 明确使用 2.5，需 `OPENAI_API_KEY` |
 
 ## 流程
 

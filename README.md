@@ -7,7 +7,7 @@
 ## ✨ Features
 
 - 🖼️ **文生图 & 图生图** — 一条命令，从文字生成图片或修改已有图片
-- 🔑 **多个生图后端** — 可复用 Codex 登录、Chrome 里的 ChatGPT 登录，或使用 OpenAI API Key
+- 🔑 **两种认证路径** — 可复用 Codex 登录，也可通过 OpenAI API Key 明确选择图片模型
 - 📐 **最高 4K 分辨率** — 支持到 3840×2160（4K UHD）
 - 🪟 **透明背景** — 一键输出透明 PNG，适合做图标、贴纸
 - 🤖 **原生 AI Skill** — 在 Claude Code / Codex / Gemini CLI 里直接说"帮我画一张……"即可触发
@@ -51,7 +51,7 @@ imgen [options] <prompt>
   -b, --background <bg>   transparent | opaque | auto
   -m, --model <model>     编排模型（负责调用图片工具）
   --image-model <model>   图片模型（如 gpt-image-2.5-sunburst / flare）
-  --backend <backend>     chatgpt（Codex 订阅）| chatgpt-web（Chrome 网页）| openai-api | cliproxy
+  --backend <backend>     chatgpt（订阅额度）| openai-api（官方 API Key）| cliproxy（CLIProxy 账号池）
                           默认取环境变量 IMGEN_BACKEND，未设置时为 chatgpt
 ```
 
@@ -81,20 +81,6 @@ imgen "a cute cat sticker" -b transparent -o cat.png
 输入图片会发送到所选 OpenAI 后端处理；“直出本地文件”只表示结果不经过额外的第三方存储服务。
 
 官方能力说明：[GPT Image 2.5 Sunburst](https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst) · [GPT Image 2.5 Flare](https://developers.openai.com/api/docs/models/gpt-image-2.5-flare) · [Image generation guide](https://developers.openai.com/api/docs/guides/image-generation)
-
-## Chrome 网页生图
-
-```bash
-imgen "一只橘猫坐在落雨的窗边" --backend chatgpt-web -o ./cat.png
-```
-
-在正在运行的 Chrome 中登录 ChatGPT 并选好工作区。在 `chrome://inspect/#remote-debugging` 启用调试连接，Chrome 首次询问时允许连接。同一条本地连接供后续 imgen 命令复用，直到 Chrome 断开，或你执行 `imgen web-session stop`。可用 `imgen web-session status` 查看连接状态，或用 `imgen web-session start` 提前连接。
-
-macOS 上默认读取 Chrome 当前的 `DevToolsActivePort`。设置 `IMGEN_CHROME_CDP_URL` 为本机 DevTools HTTP 或 WebSocket 地址时，命令使用单次直连。网页后端在独立标签页打开 ChatGPT「图像」，使用网页登录席位的额度。终端无需 API Key。
-
-网页决定实际生图模型和质量。省略 `--image-model`、`--quality`、`--model` 和 `--reasoning-effort`。`-s` 和 `-b` 会写入提示词。网页成功返回 PNG 后，CLI 才写入 `-o` 的路径。网页出错时命令退出。
-
-浏览器工作流来源及许可见 [Third-party notices](./THIRD-PARTY-NOTICES.md)。
 
 ## 🤖 AI Skill 用法
 
