@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { chromium, type Page } from "playwright-core";
+import { chromium, type Browser, type Page } from "playwright-core";
 
 // Adapted from nothariharan/image-gen's CDP connection, reference upload and
 // fresh-image detection. See THIRD-PARTY-NOTICES.md for attribution.
@@ -9,7 +9,7 @@ const IMAGES_URL = "https://chatgpt.com/images";
 const CHATGPT_ORIGIN = new URL(IMAGES_URL).origin;
 const GENERATED_IMAGE = '[data-message-author-role="assistant"] img, img[alt^="Generated image" i], img[alt^="已生成" i]';
 
-interface WebImageOptions {
+export interface WebImageOptions {
   prompt: string;
   imagePaths: string[];
   size: string;
@@ -67,11 +67,17 @@ async function attachReferences(page: Page, paths: string[]): Promise<void> {
   }
 }
 
-export async function generateWithChatGPTWeb(options: WebImageOptions): Promise<{ b64: string; size: string }> {
+export async function connectChatGPTWeb(): Promise<Browser> {
   const endpoint = await chromeEndpoint();
-  const browser = await chromium.connectOverCDP(endpoint, { timeout: 25000, noDefaults: true }).catch(() => {
+  return chromium.connectOverCDP(endpoint, { timeout: 35000, noDefaults: true }).catch(() => {
     throw new Error("无法连接已运行的 Chrome。检查 DevTools 已启用，并在 Chrome 询问时允许连接。");
   });
+}
+
+export async function generateWithChatGPTWeb(
+  options: WebImageOptions, sharedBrowser?: Browser,
+): Promise<{ b64: string; size: string }> {
+  const browser = sharedBrowser ?? await connectChatGPTWeb();
   let page: Page | undefined;
   try {
     const context = browser.contexts()[0];
@@ -143,6 +149,6 @@ export async function generateWithChatGPTWeb(options: WebImageOptions): Promise<
     return image;
   } finally {
     await page?.close().catch(() => {});
-    await browser.close();
+    if (!sharedBrowser) await browser.close();
   }
 }

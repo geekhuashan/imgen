@@ -7,7 +7,7 @@ import { generate, edit, usageError, REQUEST_TIMEOUT_S, } from "./images.js";
 import { loadOrCreateIdentity } from "./fingerprint.js";
 import { ImpersonatedSession } from "./http.js";
 import { saveImages } from "./output.js";
-import { generateWithChatGPTWeb } from "./chatgpt-web.js";
+import { drawWithWebSession, manageWebSession } from "./web-session.js";
 function jitter(minMs, maxMs) {
     const ms = minMs + randomInt(maxMs - minMs);
     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -41,7 +41,7 @@ async function run(prompt, opts) {
             ["model", "reasoningEffort"].some(name => program.getOptionValueSource(name) === "cli")) {
             throw usageError("chatgpt-web 由 ChatGPT 网页选择模型和质量，请省略 --image-model、--quality、--model 和 --reasoning-effort。");
         }
-        await generateMany(n, out, () => generateWithChatGPTWeb({
+        await generateMany(n, out, () => drawWithWebSession({
             prompt, imagePaths, size: opts.size, background: opts.background,
         }));
         return;
@@ -125,6 +125,10 @@ program
     .action(async (prompt, opts) => {
     await run(prompt, opts);
 });
+program.command("web-session")
+    .description("管理可复用的 Chrome 生图连接")
+    .argument("<action>", "start | status | stop")
+    .action(manageWebSession);
 program.parseAsync(process.argv).catch((error) => {
     const e = error;
     console.error(`✗ ${e.message ?? String(error)}`);

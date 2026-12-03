@@ -88,7 +88,9 @@ imgen "a cute cat sticker" -b transparent -o cat.png
 imgen "一只橘猫坐在落雨的窗边" --backend chatgpt-web -o ./cat.png
 ```
 
-在正在运行的 Chrome 中登录 ChatGPT 并选好工作区。在 `chrome://inspect/#remote-debugging` 启用调试连接，Chrome 询问时允许连接。macOS 上默认读取 Chrome 当前的 `DevToolsActivePort`，也可用 `IMGEN_CHROME_CDP_URL` 指向本机 DevTools 的 HTTP 或 WebSocket 地址。该后端在独立标签页打开 ChatGPT「图像」，使用网页登录席位的额度。终端无需 API Key。
+在正在运行的 Chrome 中登录 ChatGPT 并选好工作区。在 `chrome://inspect/#remote-debugging` 启用调试连接，Chrome 首次询问时允许连接。同一条本地连接供后续 imgen 命令复用，直到 Chrome 断开，或你执行 `imgen web-session stop`。可用 `imgen web-session status` 查看连接状态，或用 `imgen web-session start` 提前连接。
+
+macOS 上默认读取 Chrome 当前的 `DevToolsActivePort`。设置 `IMGEN_CHROME_CDP_URL` 为本机 DevTools HTTP 或 WebSocket 地址时，命令使用单次直连。网页后端在独立标签页打开 ChatGPT「图像」，使用网页登录席位的额度。终端无需 API Key。
 
 网页决定实际生图模型和质量。省略 `--image-model`、`--quality`、`--model` 和 `--reasoning-effort`。`-s` 和 `-b` 会写入提示词。网页成功返回 PNG 后，CLI 才写入 `-o` 的路径。网页出错时命令退出。
 

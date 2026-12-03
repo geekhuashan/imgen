@@ -14,7 +14,7 @@ import {
 import { loadOrCreateIdentity } from "./fingerprint.js";
 import { ImpersonatedSession } from "./http.js";
 import { saveImages } from "./output.js";
-import { generateWithChatGPTWeb } from "./chatgpt-web.js";
+import { drawWithWebSession, manageWebSession } from "./web-session.js";
 
 interface CliOptions {
   image?: string[];
@@ -64,7 +64,7 @@ async function run(prompt: string, opts: CliOptions): Promise<void> {
         ["model", "reasoningEffort"].some(name => program.getOptionValueSource(name) === "cli")) {
       throw usageError("chatgpt-web 由 ChatGPT 网页选择模型和质量，请省略 --image-model、--quality、--model 和 --reasoning-effort。");
     }
-    await generateMany(n, out, () => generateWithChatGPTWeb({
+    await generateMany(n, out, () => drawWithWebSession({
       prompt, imagePaths, size: opts.size, background: opts.background,
     }));
     return;
@@ -169,6 +169,11 @@ program
   .action(async (prompt: string, opts: CliOptions) => {
     await run(prompt, opts);
   });
+
+program.command("web-session")
+  .description("管理可复用的 Chrome 生图连接")
+  .argument("<action>", "start | status | stop")
+  .action(manageWebSession);
 
 program.parseAsync(process.argv).catch((error: unknown) => {
   const e = error as { message?: string; exitCode?: number };

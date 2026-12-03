@@ -59,11 +59,14 @@ async function attachReferences(page, paths) {
         });
     }
 }
-export async function generateWithChatGPTWeb(options) {
+export async function connectChatGPTWeb() {
     const endpoint = await chromeEndpoint();
-    const browser = await chromium.connectOverCDP(endpoint, { timeout: 25000, noDefaults: true }).catch(() => {
+    return chromium.connectOverCDP(endpoint, { timeout: 35000, noDefaults: true }).catch(() => {
         throw new Error("无法连接已运行的 Chrome。检查 DevTools 已启用，并在 Chrome 询问时允许连接。");
     });
+}
+export async function generateWithChatGPTWeb(options, sharedBrowser) {
+    const browser = sharedBrowser ?? await connectChatGPTWeb();
     let page;
     try {
         const context = browser.contexts()[0];
@@ -136,6 +139,7 @@ export async function generateWithChatGPTWeb(options) {
     }
     finally {
         await page?.close().catch(() => { });
-        await browser.close();
+        if (!sharedBrowser)
+            await browser.close();
     }
 }
