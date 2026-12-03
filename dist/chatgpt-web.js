@@ -74,7 +74,10 @@ export async function generateWithChatGPTWeb(options) {
         if (new URL(page.url()).origin !== CHATGPT_ORIGIN) {
             throw new Error("请先在 Chrome 登录 ChatGPT。");
         }
-        const composer = page.getByRole("textbox", { name: /describe a new image|描述.*(?:图片|图像)/i })
+        // Uploading a reference switches the Images composer to edit mode.
+        const composer = page.getByRole("textbox", {
+            name: /describe a new image|describe or edit this image|(?:描述|编辑).*(?:图片|图像)/i,
+        })
             .or(page.locator("#prompt-textarea")).first();
         await composer.waitFor({ timeout: 20000 }).catch(() => {
             throw new Error("ChatGPT 图像页未出现输入框。请检查登录状态、工作区的生图权限或浏览器验证。");
@@ -92,7 +95,7 @@ export async function generateWithChatGPTWeb(options) {
         if (options.background !== "auto")
             prompt.push(`Requested background: ${options.background}.`);
         await composer.fill(prompt.join("\n\n"));
-        await composer.press("Enter");
+        await composer.locator("xpath=ancestor::form").locator('button[type="submit"]').click({ timeout: 20000 });
         const selected = await page.waitForFunction(({ selector, before }) => {
             if (document.querySelector('[data-testid="stop-button"]'))
                 return false;
