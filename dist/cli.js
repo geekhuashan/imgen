@@ -7,9 +7,27 @@ import { generate, edit, usageError, REQUEST_TIMEOUT_S, } from "./images.js";
 import { loadOrCreateIdentity } from "./fingerprint.js";
 import { ImpersonatedSession } from "./http.js";
 import { saveImages } from "./output.js";
+import { generateWithChatGPTWeb } from "./chatgpt-web.js";
 function jitter(minMs, maxMs) {
     const ms = minMs + randomInt(maxMs - minMs);
     return new Promise((resolve) => setTimeout(resolve, ms));
+}
+async function generateMany(count, out, draw) {
+    const images = [];
+    let lastSize = "";
+    for (let i = 0; i < count; i++) {
+        if (i > 0)
+            await jitter(1500, 5000);
+        if (count > 1)
+            process.stderr.write(`生成中 ${i + 1}/${count}…\n`);
+        const result = await draw();
+        images.push(result.b64);
+        lastSize = result.size || lastSize;
+    }
+    const paths = saveImages(images, out);
+    console.log(`✓ 已保存 ${paths.length} 张图片${lastSize ? `（${lastSize}）` : ""}：`);
+    for (const path of paths)
+        console.log(`  ${path}`);
 }
 async function run(prompt, opts) {
     const n = Number.parseInt(opts.count, 10);
@@ -17,8 +35,19 @@ async function run(prompt, opts) {
         throw usageError(`-n/--count 必须是正整数，收到: ${opts.count}`);
     }
     const out = opts.out ?? `./image-${Math.floor(Date.now() / 1000)}.png`;
+    const imagePaths = opts.image ?? [];
+    if (opts.backend === "chatgpt-web") {
+        if (opts.imageModel !== "auto" || opts.quality !== "auto" ||
+            ["model", "reasoningEffort"].some(name => program.getOptionValueSource(name) === "cli")) {
+            throw usageError("chatgpt-web 由 ChatGPT 网页选择模型和质量，请省略 --image-model、--quality、--model 和 --reasoning-effort。");
+        }
+        await generateMany(n, out, () => generateWithChatGPTWeb({
+            prompt, imagePaths, size: opts.size, background: opts.background,
+        }));
+        return;
+    }
     if (opts.backend !== "chatgpt" && opts.backend !== "openai-api" && opts.backend !== "cliproxy") {
-        throw usageError(`--backend 只支持 chatgpt、openai-api 或 cliproxy，收到: ${opts.backend}`);
+        throw usageError(`--backend 只支持 chatgpt、chatgpt-web、openai-api 或 cliproxy，收到: ${opts.backend}`);
     }
     const backend = opts.backend;
     let accessToken;
@@ -69,26 +98,9 @@ async function run(prompt, opts) {
             quality: opts.quality,
             background: opts.background,
         };
-        const imagePaths = opts.image ?? [];
-        const isEdit = imagePaths.length > 0;
-        const b64s = [];
-        let lastSize = "";
-        for (let i = 0; i < n; i++) {
-            // Human-like delay between batch requests
-            if (i > 0)
-                await jitter(1500, 5000);
-            if (n > 1)
-                process.stderr.write(`生成中 ${i + 1}/${n}…\n`);
-            const result = isEdit
-                ? await edit(ctx, { ...base, imagePaths })
-                : await generate(ctx, base);
-            b64s.push(result.b64);
-            lastSize = result.size || lastSize;
-        }
-        const paths = saveImages(b64s, out);
-        console.log(`✓ 已保存 ${paths.length} 张图片${lastSize ? `（${lastSize}）` : ""}：`);
-        for (const p of paths)
-            console.log(`  ${p}`);
+        await generateMany(n, out, () => imagePaths.length
+            ? edit(ctx, { ...base, imagePaths })
+            : generate(ctx, base));
     }
     finally {
         session.close();
@@ -107,7 +119,7 @@ program
     .option("-b, --background <bg>", "transparent|opaque|auto", "auto")
     .option("-m, --model <model>", "编排模型（负责调用图片工具）", "gpt-5.6-luna")
     .option("--image-model <model>", "图片模型：auto|gpt-image-2.5-sunburst|gpt-image-2.5-flare；仅 openai-api 生效，chatgpt/cliproxy 固定 gpt-image-2-codex", "auto")
-    .option("--backend <backend>", "chatgpt（订阅额度）|openai-api（官方 API Key）|cliproxy（CLIProxy 账号池）；默认取 IMGEN_BACKEND", process.env["IMGEN_BACKEND"]?.trim() || "chatgpt")
+    .option("--backend <backend>", "chatgpt（Codex 订阅额度）|chatgpt-web（已登录的 Chrome）|openai-api（官方 API Key）|cliproxy（CLIProxy 账号池）；默认取 IMGEN_BACKEND", process.env["IMGEN_BACKEND"]?.trim() || "chatgpt")
     .option("--reasoning-effort <effort>", "low|medium|high|xhigh|max|ultra；仅 openai-api 下发，chatgpt/cliproxy 用模型默认值", "medium")
     .option("--codex-home <dir>", "codex 目录", defaultCodexHome())
     .action(async (prompt, opts) => {
